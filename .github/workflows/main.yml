@@ -1,0 +1,48 @@
+
+name: Build MR INDIAN TRAVELER APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Android Project
+        run: |
+          mkdir -p app-src
+          unzip -o ./*.zip -d app-src
+
+      - name: Find Gradle Project
+        run: |
+          WRAPPER=$(find app-src -name gradlew -type f | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "Android Gradle project not found in ZIP"
+            exit 1
+          fi
+          DIR=$(dirname "$WRAPPER")
+          echo "GRADLE_DIR=$GITHUB_WORKSPACE/$DIR" >> $GITHUB_ENV
+          chmod +x "$WRAPPER"
+
+      - name: Build APK
+        run: ./gradlew --no-daemon assembleDebug
+        working-directory: ${{ env.GRADLE_DIR }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR-INDIAN-TRAVELER-APK
+          path: app-src/**/build/outputs/apk/debug/*.apk
